@@ -1,0 +1,988 @@
+{
+  "name": "TOOL_AI_Cost_Estimator",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Solomon Christ AI www.SolomonChrist.com\nJoin My Substack: https://solomonchristai.substack.com/\n\n![My Image](https://raw.githubusercontent.com/SolomonChrist/AICode/main/solomonchristai_banner_logo.jpg)\n\n## My AI Cost Estimator: Claude, OpenAI, etc.\n",
+        "height": 540,
+        "width": 620
+      },
+      "id": "a15f85cc-f220-4aa2-9a38-96a751ccf435",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -112,
+        -672
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "AI Cost Estimator",
+        "formDescription": "Estimate token count and cost before sending a prompt to AI. Select your mode, enter your prompt, upload files, and pick your model.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Cost Estimate"
+                  },
+                  {
+                    "option": "Pricing Refresh"
+                  },
+                  {
+                    "option": "File Calibration"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Text Prompt",
+              "fieldType": "textarea",
+              "placeholder": "Paste the prompt you plan to send to the AI..."
+            },
+            {
+              "fieldLabel": "Upload Files",
+              "fieldType": "file",
+              "acceptFileTypes": ".txt,.md,.csv,.json,.xml,.yaml,.yml,.ts,.js,.py,.go,.java,.rs,.c,.cpp,.h,.rb,.php,.swift,.kt,.pdf,.png,.jpg,.jpeg,.gif,.webp"
+            },
+            {
+              "fieldLabel": "Model",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "All Models"
+                  },
+                  {
+                    "option": "claude-opus-4-6"
+                  },
+                  {
+                    "option": "claude-sonnet-4-6"
+                  },
+                  {
+                    "option": "claude-haiku-4-5"
+                  },
+                  {
+                    "option": "claude-haiku-3-5"
+                  },
+                  {
+                    "option": "claude-haiku-3"
+                  },
+                  {
+                    "option": "gpt-4o"
+                  },
+                  {
+                    "option": "gpt-4o-mini"
+                  },
+                  {
+                    "option": "gpt-4.1"
+                  },
+                  {
+                    "option": "gpt-4.1-mini"
+                  },
+                  {
+                    "option": "gpt-4.1-nano"
+                  },
+                  {
+                    "option": "o3"
+                  },
+                  {
+                    "option": "o3-mini"
+                  },
+                  {
+                    "option": "o4-mini"
+                  },
+                  {
+                    "option": "gemini-2.5-pro"
+                  },
+                  {
+                    "option": "gemini-2.5-flash"
+                  },
+                  {
+                    "option": "gemini-2.5-flash-lite"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Calibration Provider (File Calibration mode only)",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "All"
+                  },
+                  {
+                    "option": "Claude"
+                  },
+                  {
+                    "option": "OpenAI"
+                  },
+                  {
+                    "option": "Gemini"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {
+          "buttonLabel": "Estimate Cost"
+        }
+      },
+      "id": "8ba76dc1-61dc-4b4b-acd9-70f6a7ea98e8",
+      "name": "Cost Estimator Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f05b3217-9d39-47a8-ba7f-33d86d208443"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first();\nconst json = item.json || {};\nconst binary = item.binary || {};\n\n// n8n Form Trigger uses field LABELS as keys, not fieldName\nconst mode = json['Mode'] || json.mode || 'Cost Estimate';\nconst prompt = json['Text Prompt'] || json.prompt || '';\nconst model = json['Model'] || json.model || 'All Models';\nconst provider = json['Calibration Provider (File Calibration mode only)'] || json.provider || 'All';\n\n// Extract file content from binary NOW — binary gets lost through HTTP nodes later\nconst _extractedFiles = [];\nfor (const key of Object.keys(binary)) {\n  const file = binary[key];\n  const fileName = file.fileName || key;\n  const ext = '.' + (fileName.split('.').pop() || 'txt').toLowerCase();\n  const mimeType = file.mimeType || '';\n  const isImage = mimeType.startsWith('image/') || ['.png','.jpg','.jpeg','.gif','.webp'].includes(ext);\n\n  if (isImage) {\n    _extractedFiles.push({ name: fileName, ext, type: 'image', chars: 0, content: '' });\n  } else {\n    try {\n      const content = Buffer.from(file.data, 'base64').toString('utf-8');\n      _extractedFiles.push({ name: fileName, ext, type: ext.replace('.',''), chars: content.length, content: '' });\n      // Store char count only — content can be huge\n    } catch(e) {\n      _extractedFiles.push({ name: fileName, ext, type: 'unsupported', chars: 0, content: '' });\n    }\n  }\n}\n\nreturn [{\n  json: { mode, prompt, model, provider, _source: 'form', _extractedFiles },\n}];\n"
+      },
+      "id": "norm-form-0001-0001-0001-000000000001",
+      "name": "Normalize Form Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "version": 2,
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "cond-cost-est",
+                    "leftValue": "={{ $json.mode }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "Cost Estimate"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Cost Estimate"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "version": 2,
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "cond-pricing",
+                    "leftValue": "={{ $json.mode }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "Pricing Refresh"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "Pricing Refresh"
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "options": {
+                  "version": 2,
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "cond-calibrate",
+                    "leftValue": "={{ $json.mode }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "File Calibration"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "File Calibration"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "c2b3a4d5-e6f7-8901-bcde-f12345678901",
+      "name": "Route by Mode",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        512,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first();\nconst passthrough = item.json || {};\nconst binary = item.binary || {};\nconst staticData = $getWorkflowStaticData('global');\nconst sheetId = staticData.sheetId || null;\n\n// Store original input in staticData so it survives the HTTP create path\nstaticData._lastInput = JSON.stringify(passthrough);\nstaticData._lastSource = passthrough._source || 'form';\n\nif (sheetId) {\n  return [{ json: { ...passthrough, _sheetId: sheetId, _needCreate: false }, binary }];\n}\nreturn [{ json: { ...passthrough, _sheetId: null, _needCreate: true }, binary }];\n"
+      },
+      "id": "d3c4b5a6-f7e8-9012-cdef-234567890123",
+      "name": "Ensure Sheet Exists",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "caseSensitive": true,
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "if-create",
+              "leftValue": "={{ $json._needCreate }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c8d9e0f1-a2b3-4567-ijkl-789012345678",
+      "name": "Need to Create Sheet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"properties\": { \"title\": \"AI Cost Estimator - Pricing Data\" },\n  \"sheets\": [\n    { \"properties\": { \"title\": \"Model Pricing\", \"index\": 0 } },\n    { \"properties\": { \"title\": \"Calibration Factors\", \"index\": 1 } },\n    { \"properties\": { \"title\": \"Estimate History\", \"index\": 2 } }\n  ]\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "e4d5c6b7-a8f9-0123-defg-345678901234",
+      "name": "Create Google Sheet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1312,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\nconst newSheetId = input.spreadsheetId;\n\nif (newSheetId) {\n  const staticData = $getWorkflowStaticData('global');\n  staticData.sheetId = newSheetId;\n}\n\nconst sheetId = newSheetId;\n\nconst pricing = [\n  ['Provider','Model ID','Display Name','Input $/MTok','Output $/MTok','Context Limit','Last Updated','Source'],\n  ['Anthropic','claude-opus-4-6','Claude Opus 4.6','5.00','25.00','200000','2026-03-13','manual'],\n  ['Anthropic','claude-sonnet-4-6','Claude Sonnet 4.6','3.00','15.00','200000','2026-03-13','manual'],\n  ['Anthropic','claude-haiku-4-5','Claude Haiku 4.5','1.00','5.00','200000','2026-03-13','manual'],\n  ['Anthropic','claude-haiku-3-5','Claude Haiku 3.5','0.80','4.00','200000','2026-03-13','manual'],\n  ['Anthropic','claude-haiku-3','Claude Haiku 3','0.25','1.25','200000','2026-03-13','manual'],\n  ['OpenAI','gpt-4o','GPT-4o','2.50','10.00','128000','2026-03-13','manual'],\n  ['OpenAI','gpt-4o-mini','GPT-4o Mini','0.15','0.60','128000','2026-03-13','manual'],\n  ['OpenAI','gpt-4.1','GPT-4.1','2.00','8.00','1048576','2026-03-13','manual'],\n  ['OpenAI','gpt-4.1-mini','GPT-4.1 Mini','0.40','1.60','1048576','2026-03-13','manual'],\n  ['OpenAI','gpt-4.1-nano','GPT-4.1 Nano','0.10','0.40','1048576','2026-03-13','manual'],\n  ['OpenAI','o3','o3','2.00','8.00','200000','2026-03-13','manual'],\n  ['OpenAI','o3-mini','o3 Mini','1.10','4.40','200000','2026-03-13','manual'],\n  ['OpenAI','o4-mini','o4 Mini','1.10','4.40','200000','2026-03-13','manual'],\n  ['Google','gemini-2.5-pro','Gemini 2.5 Pro','1.25','10.00','1048576','2026-03-13','manual'],\n  ['Google','gemini-2.5-flash','Gemini 2.5 Flash','0.30','2.50','1048576','2026-03-13','manual'],\n  ['Google','gemini-2.5-flash-lite','Gemini 2.5 Flash-Lite','0.10','0.40','1048576','2026-03-13','manual'],\n];\n\nconst calibration = [\n  ['File Type','Extension','Est Chars/Token','Actual Chars/Token','Correction Factor','Sample Size','Last Calibrated'],\n  ['Text','.txt','4.0','4.0','1.0','0','never'],\n  ['Code','.ts,.js,.py,.go,.java,.rs,.c,.cpp,.rb,.php','3.5','3.5','1.0','0','never'],\n  ['PDF','.pdf','4.2','4.2','1.0','0','never'],\n  ['Markdown','.md','3.8','3.8','1.0','0','never'],\n  ['CSV','.csv','3.0','3.0','1.0','0','never'],\n  ['JSON','.json','3.2','3.2','1.0','0','never'],\n  ['XML/YAML','.xml,.yaml,.yml','3.5','3.5','1.0','0','never'],\n  ['Image','.png,.jpg,.jpeg,.gif,.webp','1000','1000','1.0','0','never'],\n];\n\nconst history = [\n  ['Timestamp','Mode','Model','Prompt Chars','File Count','Total File Chars','Total Est Tokens','Est Cost USD','Files Summary'],\n];\n\nreturn [{ json: { sheetId, pricing, calibration, history } }];\n"
+      },
+      "id": "f5e6d7c8-b9a0-1234-efgh-456789012345",
+      "name": "Seed Sheet Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json.sheetId }}/values:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ valueInputOption: \"USER_ENTERED\", data: [ { range: \"'Model Pricing'!A1\", values: $json.pricing }, { range: \"'Calibration Factors'!A1\", values: $json.calibration }, { range: \"'Estimate History'!A1\", values: $json.history } ] }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "a6b7c8d9-e0f1-2345-ghij-567890123456",
+      "name": "Write Seed Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1808,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst staticData = $getWorkflowStaticData('global');\nconst sheetId = staticData.sheetId;\nconst input = $input.first().json || {};\n\n// If input already has prompt data (false branch of IF — sheet existed), use it directly.\n// Only fall back to staticData recovery when input was overwritten by HTTP create/seed path.\nlet original = input;\nif (!input.prompt && !input.mode) {\n  try { original = JSON.parse(staticData._lastInput || '{}'); } catch(e) { original = {}; }\n}\n\nreturn [{ json: { _sheetId: sheetId, _source: original._source || staticData._lastSource || 'form', mode: original.mode || 'Cost Estimate', prompt: original.prompt || '', model: original.model || 'All Models', provider: original.provider || 'All', _webhookFiles: original._webhookFiles || [], _extractedFiles: original._extractedFiles || [] } }];\n"
+      },
+      "id": "b7c8d9e0-f1a2-3456-hijk-678901234567",
+      "name": "Sheet Ready",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json._sheetId }}/values/'Model Pricing'!A1:H50",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "d9e0f1a2-b3c4-5678-jklm-890123456789",
+      "name": "Read Pricing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        -96
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json._sheetId }}/values/'Calibration Factors'!A1:G20",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "e0f1a2b3-c4d5-6789-klmn-901234567890",
+      "name": "Read Calibration",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        112
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Combine data from Read Pricing and Read Calibration\nconst items = $input.all();\nconst pricingData = items[0]?.json?.values || [];\nconst calibData = items[1]?.json?.values || [];\n\n// Recover original input from Sheet Ready node (which restored it from staticData)\nconst sheetReadyData = $('Sheet Ready').first().json;\n\nreturn [{\n  json: {\n    ...sheetReadyData,\n    _pricingData: pricingData,\n    _calibData: calibData,\n  },\n}];\n"
+      },
+      "id": "f1a2b3c4-d5e6-7890-lmno-012345678901",
+      "name": "Merge Pricing + Calibration",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2704,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first();\nconst data = item.json;\n\nconst prompt = data.prompt || '';\nconst modelSelection = data.model || 'All Models';\n\n// Parse pricing\nconst pricingRaw = data._pricingData || [];\nconst pH = pricingRaw[0] || [];\nconst pricingRows = pricingRaw.slice(1).map(row => {\n  const o = {}; pH.forEach((h, i) => o[h] = row[i]); return o;\n});\n\n// Parse calibration\nconst calibRaw = data._calibData || [];\nconst cH = calibRaw[0] || [];\nconst calibRows = calibRaw.slice(1).map(row => {\n  const o = {}; cH.forEach((h, i) => o[h] = row[i]); return o;\n});\n\nfunction getCalib(ext) {\n  ext = ext.toLowerCase();\n  for (const row of calibRows) {\n    const exts = (row['Extension'] || '').split(',').map(e => e.trim().toLowerCase());\n    if (exts.includes(ext)) {\n      return {\n        cpt: parseFloat(row['Est Chars/Token']) || 4.0,\n        cf: parseFloat(row['Correction Factor']) || 1.0,\n        isImage: row['File Type'] === 'Image',\n      };\n    }\n  }\n  return { cpt: 4.0, cf: 1.0, isImage: false };\n}\n\n// Count prompt tokens\nconst promptChars = prompt.length;\nconst promptTokens = Math.ceil(promptChars / 4.0);\n\n// Process files — extracted early in Normalize node (binary doesn't survive HTTP nodes)\nconst fileResults = [];\nlet totalFileTokens = 0;\nlet totalFileChars = 0;\n\nconst extractedFiles = data._extractedFiles || [];\nfor (const ef of extractedFiles) {\n  const cal = getCalib(ef.ext || '.txt');\n  let tokens = 0, chars = ef.chars || 0, ftype = ef.type || 'text';\n\n  if (cal.isImage || ftype === 'image') {\n    tokens = cal.cpt; // fixed token count for images\n    ftype = 'image';\n  } else if (ftype === 'unsupported') {\n    tokens = 0;\n  } else {\n    tokens = Math.ceil((chars / cal.cpt) * cal.cf);\n  }\n\n  fileResults.push({ name: ef.name, tokens, chars, type: ftype });\n  totalFileTokens += tokens;\n  totalFileChars += chars;\n}\n\n// Also handle webhook files (base64 in JSON body)\nconst webhookFiles = data._webhookFiles || [];\nfor (const wf of webhookFiles) {\n  const fileName = wf.name || 'unknown.txt';\n  const ext = '.' + (fileName.split('.').pop() || 'txt').toLowerCase();\n  const cal = getCalib(ext);\n  let tokens = 0, chars = 0, ftype = 'text';\n\n  if (cal.isImage) {\n    tokens = cal.cpt;\n    ftype = 'image';\n  } else {\n    try {\n      const content = Buffer.from(wf.content || '', 'base64').toString('utf-8');\n      chars = content.length;\n      tokens = Math.ceil((chars / cal.cpt) * cal.cf);\n      ftype = ext.replace('.', '');\n    } catch (e) {\n      ftype = 'unsupported';\n    }\n  }\n\n  fileResults.push({ name: fileName, tokens, chars, type: ftype });\n  totalFileTokens += tokens;\n  totalFileChars += chars;\n}\n\nconst totalTokens = promptTokens + totalFileTokens;\n\nfunction calcCost(tokens, model) {\n  return (tokens / 1000000) * (parseFloat(model['Input $/MTok']) || 0);\n}\n\nlet result;\n\nif (modelSelection === 'All Models') {\n  const models = pricingRows.map(m => ({\n    provider: m['Provider'],\n    modelId: m['Model ID'],\n    displayName: m['Display Name'],\n    inputPerMtok: parseFloat(m['Input $/MTok']) || 0,\n    outputPerMtok: parseFloat(m['Output $/MTok']) || 0,\n    cost: calcCost(totalTokens, m),\n  })).sort((a, b) => a.cost - b.cost);\n\n  const cheapest = models[0];\n  result = {\n    total_tokens: totalTokens,\n    estimated_cost_usd: cheapest ? +cheapest.cost.toFixed(6) : 0,\n    model: cheapest?.modelId || 'unknown',\n    model_display: cheapest?.displayName || 'Unknown',\n    cheapest: true,\n    models: models.map((m, i) => ({ ...m, cost: +m.cost.toFixed(6), cheapest: i === 0 })),\n    breakdown: { prompt_tokens: promptTokens, prompt_chars: promptChars, file_tokens: totalFileTokens, file_chars: totalFileChars, files: fileResults },\n  };\n} else {\n  const sel = pricingRows.find(m => m['Model ID'] === modelSelection);\n  const cost = sel ? calcCost(totalTokens, sel) : 0;\n  result = {\n    total_tokens: totalTokens,\n    estimated_cost_usd: +cost.toFixed(6),\n    model: modelSelection,\n    model_display: sel?.['Display Name'] || modelSelection,\n    breakdown: { prompt_tokens: promptTokens, prompt_chars: promptChars, file_tokens: totalFileTokens, file_chars: totalFileChars, files: fileResults },\n    pricing: { input_per_mtok: parseFloat(sel?.['Input $/MTok'] || '0'), output_per_mtok: parseFloat(sel?.['Output $/MTok'] || '0'), note: 'Output cost depends on response length — estimate only covers input' },\n  };\n}\n\nresult._source = data._source;\nresult._sheetId = data._sheetId;\nreturn [{ json: result }];\n"
+      },
+      "id": "a2b3c4d5-e6f7-8901-mnop-123456789012",
+      "name": "Estimate Tokens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3008,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst d = $input.first().json;\nconst tokens = (d.total_tokens || 0).toLocaleString();\nconst cost = '$' + (d.estimated_cost_usd || 0).toFixed(4);\nconst model = d.model_display || d.model;\n\nlet h = '<div style=\"font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:24px;background:#fff;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,0.08);\">';\nh += '<h1 style=\"text-align:center;font-size:20px;border-bottom:2px solid #e5e7eb;padding-bottom:12px;margin-bottom:24px;\">AI COST ESTIMATOR</h1>';\nh += '<div style=\"text-align:center;color:#6b7280;font-size:14px;margin-bottom:8px;\">Model: <strong>' + model + '</strong></div>';\nh += '<div style=\"text-align:center;margin:24px 0;\">';\nh += '<div style=\"font-size:42px;font-weight:800;color:#111827;\">' + tokens + '</div>';\nh += '<div style=\"font-size:13px;color:#6b7280;margin-bottom:12px;\">estimated tokens</div>';\nh += '<div style=\"font-size:36px;font-weight:800;color:#2563eb;\">' + cost + '</div>';\nh += '<div style=\"font-size:13px;color:#6b7280;\">estimated input cost</div>';\nh += '</div>';\n\nconst b = d.breakdown;\nif (b) {\n  h += '<details style=\"margin-top:20px;border-top:1px solid #e5e7eb;padding-top:16px;\">';\n  h += '<summary style=\"cursor:pointer;font-weight:600;color:#374151;\">Breakdown</summary>';\n  h += '<div style=\"margin-top:12px;font-size:14px;color:#4b5563;\">';\n  h += '<div>Prompt: <strong>' + (b.prompt_tokens||0).toLocaleString() + '</strong> tokens (' + (b.prompt_chars||0).toLocaleString() + ' chars)</div>';\n  h += '<div>Files: <strong>' + (b.file_tokens||0).toLocaleString() + '</strong> tokens (' + (b.file_chars||0).toLocaleString() + ' chars)</div>';\n  if (b.files && b.files.length > 0) {\n    h += '<ul style=\"margin:8px 0 0 16px;padding:0;\">';\n    for (const f of b.files) h += '<li>' + f.name + ': ' + (f.tokens||0).toLocaleString() + ' tokens (' + f.type + ')</li>';\n    h += '</ul>';\n  }\n  h += '</div></details>';\n}\n\nif (d.models && d.models.length > 0) {\n  h += '<details style=\"margin-top:12px;border-top:1px solid #e5e7eb;padding-top:16px;\">';\n  h += '<summary style=\"cursor:pointer;font-weight:600;color:#374151;\">All Models Comparison</summary>';\n  h += '<table style=\"width:100%;margin-top:12px;border-collapse:collapse;font-size:13px;\">';\n  h += '<tr style=\"border-bottom:2px solid #d1d5db;\"><th style=\"text-align:left;padding:6px;\">Provider</th><th style=\"text-align:left;padding:6px;\">Model</th><th style=\"text-align:right;padding:6px;\">Cost</th></tr>';\n  for (const m of d.models) {\n    const bg = m.cheapest ? 'background:#d1fae5;font-weight:600;' : '';\n    h += '<tr style=\"border-bottom:1px solid #f3f4f6;' + bg + '\"><td style=\"padding:6px;\">' + m.provider + '</td><td style=\"padding:6px;\">' + m.displayName + '</td><td style=\"text-align:right;padding:6px;\">$' + m.cost.toFixed(4) + '</td></tr>';\n  }\n  h += '</table></details>';\n}\n\nif (d.pricing) {\n  h += '<div style=\"margin-top:16px;padding:12px;background:#f9fafb;border-radius:8px;font-size:12px;color:#6b7280;\">';\n  h += 'Input: $' + d.pricing.input_per_mtok + '/MTok &middot; Output: $' + d.pricing.output_per_mtok + '/MTok<br>' + d.pricing.note;\n  h += '</div>';\n}\n\nh += '<div style=\"margin-top:24px;text-align:center;font-size:11px;color:#9ca3af;\">Solomon Christ AI &middot; solomonchrist.com</div>';\nh += '</div>';\n\nreturn [{ json: { ...d, _html: h } }];\n"
+      },
+      "id": "b3c4d5e6-f7a8-9012-nopq-234567890123",
+      "name": "Format HTML Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3312,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "AI Cost Estimator — Results",
+        "completionMessage": "={{ $json._html }}",
+        "options": {}
+      },
+      "id": "c4d5e6f7-a8b9-0123-opqr-345678901234",
+      "name": "Respond to Form",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        3600,
+        -208
+      ],
+      "webhookId": "5f8fdc65-807e-4ecb-9138-285748320e8f"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json._sheetId }}/values/'Estimate History'!A:I:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [[ new Date().toISOString(), \"Cost Estimate\", $json.model || \"All Models\", String($json.breakdown?.prompt_chars || 0), String($json.breakdown?.files?.length || 0), String($json.breakdown?.file_chars || 0), String($json.total_tokens || 0), String($json.estimated_cost_usd || 0), ($json.breakdown?.files || []).map(f => f.name).join(\", \") ]] }) }}",
+        "options": {}
+      },
+      "id": "e6f7a8b9-c0d1-2345-qrst-567890123456",
+      "name": "Log to History",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3312,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Pricing Refresh",
+        "completionMessage": "Coming soon! For now, update pricing directly in the Google Sheet.",
+        "options": {}
+      },
+      "id": "pr-resp-0001-0001-0001-000000000001",
+      "name": "Pricing Refresh Response",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        512
+      ],
+      "webhookId": "515baf27-bfe6-4938-99d6-f237e3003577"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "File Calibration",
+        "completionMessage": "Coming soon! This will calibrate token estimates using real API calls.",
+        "options": {}
+      },
+      "id": "cal-resp-0001-0001-0001-000000000001",
+      "name": "File Calibration Response",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        704
+      ],
+      "webhookId": "06933a12-29d5-4014-8e39-f1b115790ac4"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-cost-estimator",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b1a2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "Webhook API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        512
+      ],
+      "webhookId": "ai-cost-estimator-api"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first();\nconst json = item.json?.body || item.json || {};\nreturn [{\n  json: {\n    mode: 'Cost Estimate',\n    prompt: json.prompt || '',\n    model: json.model || 'All Models',\n    provider: 'All',\n    _source: 'webhook',\n    _webhookFiles: json.files || [],\n  },\n}];\n"
+      },
+      "id": "norm-hook-0001-0001-0001-000000000002",
+      "name": "Normalize Webhook Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first();\nconst json = item.json || {};\nconst staticData = $getWorkflowStaticData('global');\nconst sheetId = staticData.sheetId;\n\n// Store for later retrieval\nstaticData._lastWebhookInput = JSON.stringify(json);\n\nreturn [{ json: { ...json, _sheetId: sheetId } }];\n"
+      },
+      "id": "wh-sheet-0001-0001-0001-000000000001",
+      "name": "WH Sheet Ready",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json._sheetId }}/values/'Model Pricing'!A1:H50",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "wh-rp-0001-0001-0001-000000000001",
+      "name": "WH Read Pricing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        608
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json._sheetId }}/values/'Calibration Factors'!A1:G20",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "wh-rc-0001-0001-0001-000000000001",
+      "name": "WH Read Calibration",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        800
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\nconst pricingData = items[0]?.json?.values || [];\nconst calibData = items[1]?.json?.values || [];\n\n// Recover original webhook input\nconst staticData = $getWorkflowStaticData('global');\nlet orig = {};\ntry { orig = JSON.parse(staticData._lastWebhookInput || '{}'); } catch(e) {}\n\nconst prompt = orig.prompt || '';\nconst modelSelection = orig.model || 'All Models';\nconst sheetId = staticData.sheetId;\n\nconst pH = pricingData[0] || [];\nconst pricingRows = pricingData.slice(1).map(row => {\n  const o = {}; pH.forEach((h, i) => o[h] = row[i]); return o;\n});\n\nconst cH = calibData[0] || [];\nconst calibRows = calibData.slice(1).map(row => {\n  const o = {}; cH.forEach((h, i) => o[h] = row[i]); return o;\n});\n\nfunction getCalib(ext) {\n  ext = ext.toLowerCase();\n  for (const row of calibRows) {\n    const exts = (row['Extension'] || '').split(',').map(e => e.trim().toLowerCase());\n    if (exts.includes(ext)) return { cpt: parseFloat(row['Est Chars/Token']) || 4.0, cf: parseFloat(row['Correction Factor']) || 1.0, isImage: row['File Type'] === 'Image' };\n  }\n  return { cpt: 4.0, cf: 1.0, isImage: false };\n}\n\nconst promptChars = prompt.length;\nconst promptTokens = Math.ceil(promptChars / 4.0);\n\nconst fileResults = [];\nlet totalFileTokens = 0, totalFileChars = 0;\n\nconst webhookFiles = orig._webhookFiles || [];\nfor (const wf of webhookFiles) {\n  const fileName = wf.name || 'unknown.txt';\n  const ext = '.' + (fileName.split('.').pop() || 'txt').toLowerCase();\n  const cal = getCalib(ext);\n  let tokens = 0, chars = 0, ftype = 'text';\n  if (cal.isImage) { tokens = cal.cpt; ftype = 'image'; }\n  else {\n    try {\n      const content = Buffer.from(wf.content || '', 'base64').toString('utf-8');\n      chars = content.length; tokens = Math.ceil((chars / cal.cpt) * cal.cf); ftype = ext.replace('.', '');\n    } catch(e) { ftype = 'unsupported'; }\n  }\n  fileResults.push({ name: fileName, tokens, chars, type: ftype });\n  totalFileTokens += tokens; totalFileChars += chars;\n}\n\nconst totalTokens = promptTokens + totalFileTokens;\nfunction calcCost(t, m) { return (t / 1000000) * (parseFloat(m['Input $/MTok']) || 0); }\n\nlet result;\nif (modelSelection === 'All Models') {\n  const models = pricingRows.map(m => ({ provider: m['Provider'], modelId: m['Model ID'], displayName: m['Display Name'], inputPerMtok: parseFloat(m['Input $/MTok'])||0, outputPerMtok: parseFloat(m['Output $/MTok'])||0, cost: calcCost(totalTokens, m) })).sort((a,b) => a.cost - b.cost);\n  const cheapest = models[0];\n  result = { total_tokens: totalTokens, estimated_cost_usd: cheapest ? +cheapest.cost.toFixed(6) : 0, model: cheapest?.modelId || 'unknown', model_display: cheapest?.displayName || 'Unknown', cheapest: true, models: models.map((m,i) => ({...m, cost: +m.cost.toFixed(6), cheapest: i===0})), breakdown: { prompt_tokens: promptTokens, prompt_chars: promptChars, file_tokens: totalFileTokens, file_chars: totalFileChars, files: fileResults } };\n} else {\n  const sel = pricingRows.find(m => m['Model ID'] === modelSelection);\n  const cost = sel ? calcCost(totalTokens, sel) : 0;\n  result = { total_tokens: totalTokens, estimated_cost_usd: +cost.toFixed(6), model: modelSelection, model_display: sel?.['Display Name'] || modelSelection, breakdown: { prompt_tokens: promptTokens, prompt_chars: promptChars, file_tokens: totalFileTokens, file_chars: totalFileChars, files: fileResults }, pricing: { input_per_mtok: parseFloat(sel?.['Input $/MTok']||'0'), output_per_mtok: parseFloat(sel?.['Output $/MTok']||'0'), note: 'Output cost depends on response length — estimate only covers input' } };\n}\n\nresult._sheetId = sheetId;\nreturn [{ json: result }];\n"
+      },
+      "id": "wh-est-0001-0001-0001-000000000001",
+      "name": "WH Estimate Tokens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ total_tokens: $json.total_tokens, estimated_cost_usd: $json.estimated_cost_usd, model: $json.model, model_display: $json.model_display, models: $json.models || undefined, breakdown: $json.breakdown, pricing: $json.pricing || undefined }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d5e6f7a8-b9c0-1234-pqrs-456789012345",
+      "name": "Respond to Webhook JSON",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1408,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://sheets.googleapis.com/v4/spreadsheets/{{ $json._sheetId }}/values/'Estimate History'!A:I:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [[ new Date().toISOString(), \"Cost Estimate (API)\", $json.model || \"All Models\", String($json.breakdown?.prompt_chars || 0), String($json.breakdown?.files?.length || 0), String($json.breakdown?.file_chars || 0), String($json.total_tokens || 0), String($json.estimated_cost_usd || 0), ($json.breakdown?.files || []).map(f => f.name).join(\", \") ]] }) }}",
+        "options": {}
+      },
+      "id": "wh-log-0001-0001-0001-000000000001",
+      "name": "WH Log to History",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1408,
+        800
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cost Estimator Form": {
+      "main": [
+        [
+          {
+            "node": "Normalize Form Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Form Input": {
+      "main": [
+        [
+          {
+            "node": "Route by Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Mode": {
+      "main": [
+        [
+          {
+            "node": "Ensure Sheet Exists",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pricing Refresh Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "File Calibration Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ensure Sheet Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure Sheet Exists": {
+      "main": [
+        [
+          {
+            "node": "Need to Create Sheet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Need to Create Sheet?": {
+      "main": [
+        [
+          {
+            "node": "Create Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheet Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Seed Sheet Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed Sheet Data": {
+      "main": [
+        [
+          {
+            "node": "Write Seed Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Seed Data": {
+      "main": [
+        [
+          {
+            "node": "Sheet Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheet Ready": {
+      "main": [
+        [
+          {
+            "node": "Read Pricing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Calibration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Pricing": {
+      "main": [
+        [
+          {
+            "node": "Merge Pricing + Calibration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Calibration": {
+      "main": [
+        [
+          {
+            "node": "Merge Pricing + Calibration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Pricing + Calibration": {
+      "main": [
+        [
+          {
+            "node": "Estimate Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estimate Tokens": {
+      "main": [
+        [
+          {
+            "node": "Format HTML Response",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log to History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format HTML Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook API": {
+      "main": [
+        [
+          {
+            "node": "Normalize Webhook Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Webhook Input": {
+      "main": [
+        [
+          {
+            "node": "WH Sheet Ready",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH Sheet Ready": {
+      "main": [
+        [
+          {
+            "node": "WH Read Pricing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WH Read Calibration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH Read Pricing": {
+      "main": [
+        [
+          {
+            "node": "WH Estimate Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH Read Calibration": {
+      "main": [
+        [
+          {
+            "node": "WH Estimate Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WH Estimate Tokens": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook JSON",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "WH Log to History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}
